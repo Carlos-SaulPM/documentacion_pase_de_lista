@@ -1,0 +1,549 @@
+{
+  "info": {
+    "name": "Pase de Lista - Seed Data v2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Coleccion para sembrar datos de prueba.\n\n## Pre-requisitos\n1. Servidor corriendo (`npm run dev`)\n2. Admin sembrado en BD: ejecutar seed_admin.sql una vez\n\n## Como usar\n1. Importar en Postman\n2. Ejecutar con Collection Runner (Run All, retraso 0ms)\n3. Para probar app Android: detener en request 49 (Inscribir G08)\n4. Requests 50+ son OPCIONALES (asistencias de prueba)\n\n## Credenciales\n- Admin: admin / admin123\n- Profesores: profesor01..05 / test123\n- Alumnos: alumno01..15 / test123\n\n## Re-ejecucion\nTolerante a duplicados (409 = OK).",
+    "_postman_id": "pase-de-lista-seed-v2"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3001/api" },
+    { "key": "admin_token", "value": "" },
+    { "key": "profesor01_token", "value": "" },
+    { "key": "profesor01_id", "value": "" },
+    { "key": "profesor02_id", "value": "" },
+    { "key": "profesor03_id", "value": "" },
+    { "key": "profesor04_id", "value": "" },
+    { "key": "profesor05_id", "value": "" },
+    { "key": "MAT01_id", "value": "" },
+    { "key": "MAT02_id", "value": "" },
+    { "key": "MAT03_id", "value": "" },
+    { "key": "MAT04_id", "value": "" },
+    { "key": "MAT05_id", "value": "" },
+    { "key": "MAT06_id", "value": "" },
+    { "key": "clase01_id", "value": "" },
+    { "key": "clase02_id", "value": "" },
+    { "key": "clase03_id", "value": "" },
+    { "key": "clase04_id", "value": "" },
+    { "key": "clase05_id", "value": "" },
+    { "key": "clase06_id", "value": "" },
+    { "key": "clase07_id", "value": "" },
+    { "key": "clase08_id", "value": "" },
+    { "key": "alumno01_id", "value": "" },
+    { "key": "alumno02_id", "value": "" },
+    { "key": "alumno03_id", "value": "" },
+    { "key": "alumno04_id", "value": "" },
+    { "key": "alumno05_id", "value": "" },
+    { "key": "alumno06_id", "value": "" },
+    { "key": "alumno07_id", "value": "" },
+    { "key": "alumno08_id", "value": "" },
+    { "key": "alumno09_id", "value": "" },
+    { "key": "alumno10_id", "value": "" },
+    { "key": "alumno11_id", "value": "" },
+    { "key": "alumno12_id", "value": "" },
+    { "key": "alumno13_id", "value": "" },
+    { "key": "alumno14_id", "value": "" },
+    { "key": "alumno15_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "── SETUP ──",
+      "item": [
+        {
+          "name": "01 - Login Admin",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                "var json = pm.response.json();",
+                "pm.collectionVariables.set('admin_token', json.token);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"matricula\": \"admin\",\n  \"contrasena\": \"admin123\"\n}" },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "── PROFESORES ──",
+      "item": [
+        {
+          "name": "02 - Crear/Localizar Carlos López (profesor01)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  var id = pm.response.json().usuario.id.toString();",
+                "  pm.collectionVariables.set('profesor01_id', id);",
+                "} else if (pm.response.code === 409) {",
+                "  var url = pm.collectionVariables.get('base_url');",
+                "  pm.sendRequest({ url: url+'/auth/login', method:'POST', header:{'Content-Type':'application/json'}, body:{mode:'raw',raw:'{\"matricula\":\"profesor01\",\"contrasena\":\"test123\"}'} }, function(e,r){",
+                "    if(r && r.code===200) pm.sendRequest({ url: url+'/auth/perfil', method:'GET', header:{'Authorization':'Bearer '+r.json().token} }, function(e2,r2){",
+                "      if(r2 && r2.code===200) pm.collectionVariables.set('profesor01_id', r2.json().id.toString());",
+                "    });",
+                "  });",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": { "mode": "raw", "raw": "{\"nombre\":\"Carlos\",\"apellidoPaterno\":\"López\",\"apellidoMaterno\":\"Mendoza\",\"correo\":\"carlos@pasedelista.com\",\"rol\":\"PROFESOR\",\"matricula\":\"profesor01\",\"contrasena\":\"test123\"}" },
+            "url": { "raw": "{{base_url}}/usuarios", "host": ["{{base_url}}"], "path": ["usuarios"] }
+          }
+        },
+        {
+          "name": "03 - Crear/Localizar María García (profesor02)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('profesor02_id', pm.response.json().usuario.id.toString());",
+                "} else if (pm.response.code === 409) {",
+                "  var url = pm.collectionVariables.get('base_url');",
+                "  pm.sendRequest({ url: url+'/auth/login', method:'POST', header:{'Content-Type':'application/json'}, body:{mode:'raw',raw:'{\"matricula\":\"profesor02\",\"contrasena\":\"test123\"}'} }, function(e,r){",
+                "    if(r&&r.code===200) pm.sendRequest({ url: url+'/auth/perfil', method:'GET', header:{'Authorization':'Bearer '+r.json().token} }, function(e2,r2){",
+                "      if(r2&&r2.code===200) pm.collectionVariables.set('profesor02_id', r2.json().id.toString());",
+                "    });",
+                "  });",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": { "mode": "raw", "raw": "{\"nombre\":\"María\",\"apellidoPaterno\":\"García\",\"apellidoMaterno\":\"Hernández\",\"correo\":\"maria@pasedelista.com\",\"rol\":\"PROFESOR\",\"matricula\":\"profesor02\",\"contrasena\":\"test123\"}" },
+            "url": { "raw": "{{base_url}}/usuarios", "host": ["{{base_url}}"], "path": ["usuarios"] }
+          }
+        },
+        {
+          "name": "04 - Crear/Localizar José Martínez (profesor03)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('profesor03_id', pm.response.json().usuario.id.toString());",
+                "} else if (pm.response.code === 409) {",
+                "  var url = pm.collectionVariables.get('base_url');",
+                "  pm.sendRequest({ url: url+'/auth/login', method:'POST', header:{'Content-Type':'application/json'}, body:{mode:'raw',raw:'{\"matricula\":\"profesor03\",\"contrasena\":\"test123\"}'} }, function(e,r){",
+                "    if(r&&r.code===200) pm.sendRequest({ url: url+'/auth/perfil', method:'GET', header:{'Authorization':'Bearer '+r.json().token} }, function(e2,r2){",
+                "      if(r2&&r2.code===200) pm.collectionVariables.set('profesor03_id', r2.json().id.toString());",
+                "    });",
+                "  });",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": { "mode": "raw", "raw": "{\"nombre\":\"José\",\"apellidoPaterno\":\"Martínez\",\"apellidoMaterno\":\"Flores\",\"correo\":\"jose@pasedelista.com\",\"rol\":\"PROFESOR\",\"matricula\":\"profesor03\",\"contrasena\":\"test123\"}" },
+            "url": { "raw": "{{base_url}}/usuarios", "host": ["{{base_url}}"], "path": ["usuarios"] }
+          }
+        },
+        {
+          "name": "05 - Crear/Localizar Ana Pérez (profesor04)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('profesor04_id', pm.response.json().usuario.id.toString());",
+                "} else if (pm.response.code === 409) {",
+                "  var url = pm.collectionVariables.get('base_url');",
+                "  pm.sendRequest({ url: url+'/auth/login', method:'POST', header:{'Content-Type':'application/json'}, body:{mode:'raw',raw:'{\"matricula\":\"profesor04\",\"contrasena\":\"test123\"}'} }, function(e,r){",
+                "    if(r&&r.code===200) pm.sendRequest({ url: url+'/auth/perfil', method:'GET', header:{'Authorization':'Bearer '+r.json().token} }, function(e2,r2){",
+                "      if(r2&&r2.code===200) pm.collectionVariables.set('profesor04_id', r2.json().id.toString());",
+                "    });",
+                "  });",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": { "mode": "raw", "raw": "{\"nombre\":\"Ana\",\"apellidoPaterno\":\"Pérez\",\"apellidoMaterno\":\"Rodríguez\",\"correo\":\"ana@pasedelista.com\",\"rol\":\"PROFESOR\",\"matricula\":\"profesor04\",\"contrasena\":\"test123\"}" },
+            "url": { "raw": "{{base_url}}/usuarios", "host": ["{{base_url}}"], "path": ["usuarios"] }
+          }
+        },
+        {
+          "name": "06 - Crear/Localizar Luis Ramírez (profesor05)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "if (pm.response.code === 201) {",
+                "  pm.collectionVariables.set('profesor05_id', pm.response.json().usuario.id.toString());",
+                "} else if (pm.response.code === 409) {",
+                "  var url = pm.collectionVariables.get('base_url');",
+                "  pm.sendRequest({ url: url+'/auth/login', method:'POST', header:{'Content-Type':'application/json'}, body:{mode:'raw',raw:'{\"matricula\":\"profesor05\",\"contrasena\":\"test123\"}'} }, function(e,r){",
+                "    if(r&&r.code===200) pm.sendRequest({ url: url+'/auth/perfil', method:'GET', header:{'Authorization':'Bearer '+r.json().token} }, function(e2,r2){",
+                "      if(r2&&r2.code===200) pm.collectionVariables.set('profesor05_id', r2.json().id.toString());",
+                "    });",
+                "  });",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" },{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "body": { "mode": "raw", "raw": "{\"nombre\":\"Luis\",\"apellidoPaterno\":\"Ramírez\",\"apellidoMaterno\":\"Sánchez\",\"correo\":\"luis@pasedelista.com\",\"rol\":\"PROFESOR\",\"matricula\":\"profesor05\",\"contrasena\":\"test123\"}" },
+            "url": { "raw": "{{base_url}}/usuarios", "host": ["{{base_url}}"], "path": ["usuarios"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "── ALUMNOS ──",
+      "item": [
+        {
+          "name": "07 - Sofía Torres (alumno01)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Sofía\",\"apellidoPaterno\":\"Torres\",\"apellidoMaterno\":\"Rivera\",\"correo\":\"sofia@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno01\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "08 - Diego Castillo (alumno02)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Diego\",\"apellidoPaterno\":\"Castillo\",\"apellidoMaterno\":\"Vargas\",\"correo\":\"diego@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno02\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "09 - Valentina Morales (alumno03)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Valentina\",\"apellidoPaterno\":\"Morales\",\"apellidoMaterno\":\"Cruz\",\"correo\":\"valentina@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno03\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "10 - Santiago Ríos (alumno04)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Santiago\",\"apellidoPaterno\":\"Ríos\",\"apellidoMaterno\":\"Navarro\",\"correo\":\"santiago@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno04\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "11 - Camila Ortega (alumno05)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Camila\",\"apellidoPaterno\":\"Ortega\",\"apellidoMaterno\":\"Méndez\",\"correo\":\"camila@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno05\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "12 - Mateo Delgado (alumno06)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Mateo\",\"apellidoPaterno\":\"Delgado\",\"apellidoMaterno\":\"Rojas\",\"correo\":\"mateo@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno06\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "13 - Isabella Fernández (alumno07)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Isabella\",\"apellidoPaterno\":\"Fernández\",\"apellidoMaterno\":\"Peña\",\"correo\":\"isabella@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno07\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "14 - Sebastián Herrera (alumno08)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Sebastián\",\"apellidoPaterno\":\"Herrera\",\"apellidoMaterno\":\"Castro\",\"correo\":\"sebastian@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno08\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "15 - Luciana Guzmán (alumno09)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Luciana\",\"apellidoPaterno\":\"Guzmán\",\"apellidoMaterno\":\"Reyes\",\"correo\":\"luciana@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno09\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "16 - Emiliano Soto (alumno10)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Emiliano\",\"apellidoPaterno\":\"Soto\",\"apellidoMaterno\":\"Aguilar\",\"correo\":\"emiliano@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno10\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "17 - Ximena Medina (alumno11)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Ximena\",\"apellidoPaterno\":\"Medina\",\"apellidoMaterno\":\"Luna\",\"correo\":\"ximena@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno11\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "18 - Nicolás Campos (alumno12)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Nicolás\",\"apellidoPaterno\":\"Campos\",\"apellidoMaterno\":\"Ortiz\",\"correo\":\"nicolas@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno12\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "19 - Renata Vázquez (alumno13)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Renata\",\"apellidoPaterno\":\"Vázquez\",\"apellidoMaterno\":\"Romero\",\"correo\":\"renata@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno13\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "20 - Gabriel Jiménez (alumno14)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Gabriel\",\"apellidoPaterno\":\"Jiménez\",\"apellidoMaterno\":\"Sandoval\",\"correo\":\"gabriel@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno14\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        },
+        {
+          "name": "21 - Paula Acosta (alumno15)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"nombre\":\"Paula\",\"apellidoPaterno\":\"Acosta\",\"apellidoMaterno\":\"Rangel\",\"correo\":\"paula@pasedelista.com\",\"rol\":\"ALUMNO\",\"matricula\":\"alumno15\",\"contrasena\":\"test123\"}"},"url":{"raw":"{{base_url}}/usuarios","host":["{{base_url}}"],"path":["usuarios"]}}
+        }
+      ]
+    },
+    {
+      "name": "── MATERIAS ──",
+      "item": [
+        {
+          "name": "22 - Crear MAT01 Matemáticas I",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"clave\":\"MAT01\",\"nombre\":\"Matemáticas I\"}"},"url":{"raw":"{{base_url}}/materias","host":["{{base_url}}"],"path":["materias"]}}
+        },
+        {
+          "name": "23 - Crear MAT02 Física I",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"clave\":\"MAT02\",\"nombre\":\"Física I\"}"},"url":{"raw":"{{base_url}}/materias","host":["{{base_url}}"],"path":["materias"]}}
+        },
+        {
+          "name": "24 - Crear MAT03 Química I",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"clave\":\"MAT03\",\"nombre\":\"Química I\"}"},"url":{"raw":"{{base_url}}/materias","host":["{{base_url}}"],"path":["materias"]}}
+        },
+        {
+          "name": "25 - Crear MAT04 Historia",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"clave\":\"MAT04\",\"nombre\":\"Historia\"}"},"url":{"raw":"{{base_url}}/materias","host":["{{base_url}}"],"path":["materias"]}}
+        },
+        {
+          "name": "26 - Crear MAT05 Literatura",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"clave\":\"MAT05\",\"nombre\":\"Literatura\"}"},"url":{"raw":"{{base_url}}/materias","host":["{{base_url}}"],"path":["materias"]}}
+        },
+        {
+          "name": "27 - Crear MAT06 Inglés I + Localizar IDs",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                "var url = pm.collectionVariables.get('base_url');",
+                "var token = pm.collectionVariables.get('admin_token');",
+                "pm.sendRequest({ url: url+'/materias', method:'GET', header:{'Authorization':'Bearer '+token} }, function(e,r){",
+                "  if(r&&r.code===200){",
+                "    r.json().forEach(function(m){",
+                "      if(m.clave==='MAT01')pm.collectionVariables.set('MAT01_id',m.id.toString());",
+                "      if(m.clave==='MAT02')pm.collectionVariables.set('MAT02_id',m.id.toString());",
+                "      if(m.clave==='MAT03')pm.collectionVariables.set('MAT03_id',m.id.toString());",
+                "      if(m.clave==='MAT04')pm.collectionVariables.set('MAT04_id',m.id.toString());",
+                "      if(m.clave==='MAT05')pm.collectionVariables.set('MAT05_id',m.id.toString());",
+                "      if(m.clave==='MAT06')pm.collectionVariables.set('MAT06_id',m.id.toString());",
+                "    });",
+                "  }",
+                "});"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"clave\":\"MAT06\",\"nombre\":\"Inglés I\"}"},"url":{"raw":"{{base_url}}/materias","host":["{{base_url}}"],"path":["materias"]}}
+        }
+      ]
+    },
+    {
+      "name": "── CLASES ──",
+      "item": [
+        {
+          "name": "28 - Crear G01-A (Matemáticas I - Carlos)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT01_id}},\"grupo\":\"G01-A\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor01_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        },
+        {
+          "name": "29 - Crear G02-A (Física I - Carlos)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT02_id}},\"grupo\":\"G02-A\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor01_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        },
+        {
+          "name": "30 - Crear G01-B (Química I - María)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT03_id}},\"grupo\":\"G01-B\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor02_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        },
+        {
+          "name": "31 - Crear G02-B (Historia - María)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT04_id}},\"grupo\":\"G02-B\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor02_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        },
+        {
+          "name": "32 - Crear G01-C (Literatura - José)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT05_id}},\"grupo\":\"G01-C\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor03_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        },
+        {
+          "name": "33 - Crear G02-C (Inglés I - José)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT06_id}},\"grupo\":\"G02-C\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor03_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        },
+        {
+          "name": "34 - Crear G01-D (Matemáticas I - Ana)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT01_id}},\"grupo\":\"G01-D\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor04_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        },
+        {
+          "name": "35 - Crear G01-E (Física I - Luis) + Localizar Clases",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));",
+                "var url = pm.collectionVariables.get('base_url');",
+                "var token = pm.collectionVariables.get('admin_token');",
+                "pm.sendRequest({ url: url+'/clases', method:'GET', header:{'Authorization':'Bearer '+token} }, function(e,r){",
+                "  if(r&&r.code===200){",
+                "    r.json().forEach(function(c){",
+                "      if(c.grupo==='G01-A')pm.collectionVariables.set('clase01_id',c.id.toString());",
+                "      if(c.grupo==='G02-A')pm.collectionVariables.set('clase02_id',c.id.toString());",
+                "      if(c.grupo==='G01-B')pm.collectionVariables.set('clase03_id',c.id.toString());",
+                "      if(c.grupo==='G02-B')pm.collectionVariables.set('clase04_id',c.id.toString());",
+                "      if(c.grupo==='G01-C')pm.collectionVariables.set('clase05_id',c.id.toString());",
+                "      if(c.grupo==='G02-C')pm.collectionVariables.set('clase06_id',c.id.toString());",
+                "      if(c.grupo==='G01-D')pm.collectionVariables.set('clase07_id',c.id.toString());",
+                "      if(c.grupo==='G01-E')pm.collectionVariables.set('clase08_id',c.id.toString());",
+                "    });",
+                "  }",
+                "});"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"materiaId\":{{MAT02_id}},\"grupo\":\"G01-E\",\"periodo\":\"2026-1\",\"profesorId\":{{profesor05_id}}}"},"url":{"raw":"{{base_url}}/clases","host":["{{base_url}}"],"path":["clases"]}}
+        }
+      ]
+    },
+    {
+      "name": "── HORARIOS ──",
+      "item": [
+        {"name":"36 - H G01-A Lunes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":1,\"horaDeInicio\":\"07:00\",\"horaDeFin\":\"09:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase01_id}}","host":["{{base_url}}"],"path":["horarios","{{clase01_id}}"]}}},
+        {"name":"37 - H G01-A Miércoles","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":3,\"horaDeInicio\":\"07:00\",\"horaDeFin\":\"09:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase01_id}}","host":["{{base_url}}"],"path":["horarios","{{clase01_id}}"]}}},
+        {"name":"38 - H G02-A Martes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":2,\"horaDeInicio\":\"08:00\",\"horaDeFin\":\"10:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase02_id}}","host":["{{base_url}}"],"path":["horarios","{{clase02_id}}"]}}},
+        {"name":"39 - H G02-A Jueves","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":4,\"horaDeInicio\":\"08:00\",\"horaDeFin\":\"10:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase02_id}}","host":["{{base_url}}"],"path":["horarios","{{clase02_id}}"]}}},
+        {"name":"40 - H G01-B Lunes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":1,\"horaDeInicio\":\"09:00\",\"horaDeFin\":\"11:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase03_id}}","host":["{{base_url}}"],"path":["horarios","{{clase03_id}}"]}}},
+        {"name":"41 - H G01-B Viernes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":5,\"horaDeInicio\":\"09:00\",\"horaDeFin\":\"11:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase03_id}}","host":["{{base_url}}"],"path":["horarios","{{clase03_id}}"]}}},
+        {"name":"42 - H G02-B Martes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":2,\"horaDeInicio\":\"10:00\",\"horaDeFin\":\"12:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase04_id}}","host":["{{base_url}}"],"path":["horarios","{{clase04_id}}"]}}},
+        {"name":"43 - H G02-B Jueves","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":4,\"horaDeInicio\":\"10:00\",\"horaDeFin\":\"12:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase04_id}}","host":["{{base_url}}"],"path":["horarios","{{clase04_id}}"]}}},
+        {"name":"44 - H G01-C Miércoles","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":3,\"horaDeInicio\":\"08:00\",\"horaDeFin\":\"10:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase05_id}}","host":["{{base_url}}"],"path":["horarios","{{clase05_id}}"]}}},
+        {"name":"45 - H G01-C Viernes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":5,\"horaDeInicio\":\"08:00\",\"horaDeFin\":\"10:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase05_id}}","host":["{{base_url}}"],"path":["horarios","{{clase05_id}}"]}}},
+        {"name":"46 - H G02-C Lunes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":1,\"horaDeInicio\":\"11:00\",\"horaDeFin\":\"13:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase06_id}}","host":["{{base_url}}"],"path":["horarios","{{clase06_id}}"]}}},
+        {"name":"47 - H G02-C Miércoles","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":3,\"horaDeInicio\":\"11:00\",\"horaDeFin\":\"13:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase06_id}}","host":["{{base_url}}"],"path":["horarios","{{clase06_id}}"]}}},
+        {"name":"48 - H G01-D Martes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":2,\"horaDeInicio\":\"07:00\",\"horaDeFin\":\"09:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase07_id}}","host":["{{base_url}}"],"path":["horarios","{{clase07_id}}"]}}},
+        {"name":"49 - H G01-D Jueves","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":4,\"horaDeInicio\":\"07:00\",\"horaDeFin\":\"09:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase07_id}}","host":["{{base_url}}"],"path":["horarios","{{clase07_id}}"]}}},
+        {"name":"50 - H G01-E Lunes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":1,\"horaDeInicio\":\"14:00\",\"horaDeFin\":\"16:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase08_id}}","host":["{{base_url}}"],"path":["horarios","{{clase08_id}}"]}}},
+        {"name":"51 - H G01-E Viernes","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,409]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"dia\":5,\"horaDeInicio\":\"14:00\",\"horaDeFin\":\"16:00\"}"},"url":{"raw":"{{base_url}}/horarios/{{clase08_id}}","host":["{{base_url}}"],"path":["horarios","{{clase08_id}}"]}}}
+      ]
+    },
+    {
+      "name": "── INSCRIPCIONES ──",
+      "item": [
+        {"name":"52 - Inscribir G01-A (alumno01-08)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno01\",\"alumno02\",\"alumno03\",\"alumno04\",\"alumno05\",\"alumno06\",\"alumno07\",\"alumno08\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase01_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase01_id}}"]}}},
+        {"name":"53 - Inscribir G02-A (alumno01-08)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno01\",\"alumno02\",\"alumno03\",\"alumno04\",\"alumno05\",\"alumno06\",\"alumno07\",\"alumno08\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase02_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase02_id}}"]}}},
+        {"name":"54 - Inscribir G01-B (alumno01-08)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno01\",\"alumno02\",\"alumno03\",\"alumno04\",\"alumno05\",\"alumno06\",\"alumno07\",\"alumno08\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase03_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase03_id}}"]}}},
+        {"name":"55 - Inscribir G02-B (alumno01-08)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno01\",\"alumno02\",\"alumno03\",\"alumno04\",\"alumno05\",\"alumno06\",\"alumno07\",\"alumno08\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase04_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase04_id}}"]}}},
+        {"name":"56 - Inscribir G01-C (alumno09-10)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno09\",\"alumno10\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase05_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase05_id}}"]}}},
+        {"name":"57 - Inscribir G02-C (alumno11-12)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno11\",\"alumno12\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase06_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase06_id}}"]}}},
+        {"name":"58 - Inscribir G01-D (alumno13)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno13\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase07_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase07_id}}"]}}},
+        {"name":"59 - Inscribir G01-E (alumno14-15)","event":[{"listen":"test","script":{"exec":["pm.test('OK',()=>pm.expect(pm.response.code).to.be.oneOf([201,400]));"],"type":"text/javascript"}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{admin_token}}"}],"body":{"mode":"raw","raw":"{\"matriculas\":[\"alumno14\",\"alumno15\"]}"},"url":{"raw":"{{base_url}}/inscripciones/{{clase08_id}}","host":["{{base_url}}"],"path":["inscripciones","{{clase08_id}}"]}}}
+      ]
+    },
+    {
+      "name": "── ASISTENCIAS (OPCIONAL) ⚠️ Saltar para probar Android ──",
+      "item": [
+        {
+          "name": "60 - Login Profesor 01 (para asistencias)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                "pm.collectionVariables.set('profesor01_token', pm.response.json().token);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"matricula\": \"profesor01\",\n  \"contrasena\": \"test123\"\n}" },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "61 - Resolver IDs Alumnos",
+          "event": [{
+            "listen": "prerequest",
+            "script": {
+              "exec": [
+                "var url = pm.collectionVariables.get('base_url');",
+                "var token = pm.collectionVariables.get('admin_token');",
+                "pm.sendRequest({ url: url+'/usuarios', method:'GET', header:{'Authorization':'Bearer '+token} }, function(e,r){",
+                "  if(r&&r.code===200){",
+                "    var al = r.json().filter(function(u){ return u.rol === 'ALUMNO'; });",
+                "    var lookup = {",
+                "      'SofíaTorres':'alumno01','DiegoCastillo':'alumno02',",
+                "      'ValentinaMorales':'alumno03','SantiagoRíos':'alumno04',",
+                "      'CamilaOrtega':'alumno05','MateoDelgado':'alumno06',",
+                "      'IsabellaFernández':'alumno07','SebastiánHerrera':'alumno08',",
+                "      'LucianaGuzmán':'alumno09','EmilianoSoto':'alumno10',",
+                "      'XimenaMedina':'alumno11','NicolásCampos':'alumno12',",
+                "      'RenataVázquez':'alumno13','GabrielJiménez':'alumno14',",
+                "      'PaulaAcosta':'alumno15'",
+                "    };",
+                "    al.forEach(function(a){",
+                "      var key = a.nombre + a.apellidoPaterno;",
+                "      var varName = lookup[key];",
+                "      if(varName) pm.collectionVariables.set(varName+'_id', a.id.toString());",
+                "    });",
+                "  }",
+                "});"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": { "raw": "{{base_url}}/usuarios", "host": ["{{base_url}}"], "path": ["usuarios"] }
+          }
+        },
+        {
+          "name": "62 - Asistencias G01-A (métodos mixtos)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 201', () => pm.response.to.have.status(201));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{profesor01_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claseId\": {{clase01_id}},\n  \"registros\": [\n    {\"alumnoId\":{{alumno01_id}},\"estado\":\"PRESENTE\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno02_id}},\"estado\":\"PRESENTE\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno03_id}},\"estado\":\"PRESENTE\",\"metodo\":\"BLE\"},\n    {\"alumnoId\":{{alumno04_id}},\"estado\":\"RETARDO\",\"metodo\":\"BLE\"},\n    {\"alumnoId\":{{alumno05_id}},\"estado\":\"PRESENTE\",\"metodo\":\"QR\"},\n    {\"alumnoId\":{{alumno06_id}},\"estado\":\"PRESENTE\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno07_id}},\"estado\":\"FALTA\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno08_id}},\"estado\":\"PRESENTE\",\"metodo\":\"QR\"}\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/asistencias/manual", "host": ["{{base_url}}"], "path": ["asistencias", "manual"] }
+          }
+        },
+        {
+          "name": "63 - Asistencias G02-A (métodos mixtos)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 201', () => pm.response.to.have.status(201));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{profesor01_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claseId\": {{clase02_id}},\n  \"registros\": [\n    {\"alumnoId\":{{alumno01_id}},\"estado\":\"PRESENTE\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno02_id}},\"estado\":\"FALTA\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno03_id}},\"estado\":\"PRESENTE\",\"metodo\":\"BLE\"},\n    {\"alumnoId\":{{alumno04_id}},\"estado\":\"PRESENTE\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno05_id}},\"estado\":\"JUSTIFICADO\",\"metodo\":\"MANUAL\"},\n    {\"alumnoId\":{{alumno06_id}},\"estado\":\"PRESENTE\",\"metodo\":\"QR\"},\n    {\"alumnoId\":{{alumno07_id}},\"estado\":\"PRESENTE\",\"metodo\":\"BLE\"},\n    {\"alumnoId\":{{alumno08_id}},\"estado\":\"RETARDO\",\"metodo\":\"MANUAL\"}\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/asistencias/manual", "host": ["{{base_url}}"], "path": ["asistencias", "manual"] }
+          }
+        }
+      ]
+    }
+  ]
+}

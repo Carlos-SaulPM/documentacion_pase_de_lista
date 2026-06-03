@@ -1,0 +1,840 @@
+{
+  "info": {
+    "name": "Pase de Lista API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Coleccion para testear el flujo completo de la API Pase de Lista.\n\n## Pre-requisitos\n1. MariaDB corriendo con migraciones aplicadas: `npx prisma migrate dev`\n2. Sembrar usuario admin: ejecutar `seed_admin.sql` una vez (admin / admin123)\n3. Servidor corriendo: `npm run dev`\n\n## Seguridad\n- JWT_SECRET es obligatorio (sin fallback)\n- helmet() activo (headers de seguridad)\n- CORS restringido a CORS_ORIGINS (default: localhost:5173, localhost:3000)\n- Todos los endpoints protegidos por rol (PROFESOR, ALUMNO, ADMINISTRADOR)\n\n## Primera ejecucion\n- Crea: profesor01, alumno01, materia MAT01, clase G01 con horario\n- Corre los 22 requests en secuencia\n- Fin: datos listos para probar con apps Android\n\n## Nota\nEl servidor corre en puerto 3001 (`.env`). Si usas otro puerto, actualiza `base_url`.\n\n## Re-ejecucion\n- Requests de creacion retornan 409 (duplicado) — es normal\n- Los IDs se obtienen via requests de busqueda (Buscar Materia, Buscar Clase, Perfiles)\n- El resto del flujo funciona igual\n- Asistencias duplicadas retornan 200 con esDuplicado: true\n- BLE batch siempre retorna { mensaje, registros } (objeto, nunca array)\n\n## Roles\n- ADMINISTRADOR: admin / admin123 (seed)\n- PROFESOR: profesor01 / test123\n- ALUMNO: alumno01 / test123",
+    "_postman_id": "pase-de-lista-api-002"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3001/api" },
+    { "key": "admin_token", "value": "" },
+    { "key": "profesor_token", "value": "" },
+    { "key": "alumno_token", "value": "" },
+    { "key": "profesor_id", "value": "" },
+    { "key": "alumno_id", "value": "" },
+    { "key": "materia_id", "value": "" },
+    { "key": "clase_id", "value": "" },
+    { "key": "qr_token", "value": "" },
+    { "key": "horario_dia", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Config",
+      "item": [
+        {
+          "name": "01 - Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('admin_token', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"admin\",\n  \"contrasena\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "02 - Crear Profesor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('profesor_id', pm.response.json().usuario.id.toString());",
+                  "    pm.test('Creado exitosamente', () => {});",
+                  "} else if (pm.response.code === 409) {",
+                  "    pm.test('Ya existe (OK en re-ejecucion)', () => {});",
+                  "} else {",
+                  "    pm.expect().fail('Status inesperado: ' + pm.response.code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Profesor Uno\",\n  \"apellidoPaterno\": \"Test\",\n  \"apellidoMaterno\": \"User\",\n  \"correo\": \"profesor@pasedelista.com\",\n  \"rol\": \"PROFESOR\",\n  \"matricula\": \"profesor01\",\n  \"contrasena\": \"test123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/usuarios",
+              "host": ["{{base_url}}"],
+              "path": ["usuarios"]
+            }
+          }
+        },
+        {
+          "name": "03 - Login Profesor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('profesor_token', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"profesor01\",\n  \"contrasena\": \"test123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "04 - Perfil Profesor (ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Rol PROFESOR', () => pm.expect(pm.response.json().rol).to.eql('PROFESOR'));",
+                  "pm.collectionVariables.set('profesor_id', pm.response.json().id.toString());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profesor_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/auth/perfil",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "perfil"]
+            }
+          }
+        },
+        {
+          "name": "05 - Crear Alumno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('alumno_id', pm.response.json().usuario.id.toString());",
+                  "    pm.test('Creado exitosamente', () => {});",
+                  "} else if (pm.response.code === 409) {",
+                  "    pm.test('Ya existe (OK en re-ejecucion)', () => {});",
+                  "} else {",
+                  "    pm.expect().fail('Status inesperado: ' + pm.response.code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Alumno Uno\",\n  \"apellidoPaterno\": \"Test\",\n  \"apellidoMaterno\": \"User\",\n  \"correo\": \"alumno@pasedelista.com\",\n  \"rol\": \"ALUMNO\",\n  \"matricula\": \"alumno01\",\n  \"contrasena\": \"test123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/usuarios",
+              "host": ["{{base_url}}"],
+              "path": ["usuarios"]
+            }
+          }
+        },
+        {
+          "name": "06 - Login Alumno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('alumno_token', pm.response.json().token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"alumno01\",\n  \"contrasena\": \"test123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "07 - Perfil Alumno (ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Rol ALUMNO', () => pm.expect(pm.response.json().rol).to.eql('ALUMNO'));",
+                  "pm.collectionVariables.set('alumno_id', pm.response.json().id.toString());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{alumno_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/auth/perfil",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "perfil"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mantenimiento",
+      "item": [
+        {
+          "name": "08 - Crear Materia",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('materia_id', pm.response.json().id.toString());",
+                  "    pm.test('Creada exitosamente', () => {});",
+                  "} else if (pm.response.code === 409) {",
+                  "    pm.test('Ya existe (OK en re-ejecucion)', () => {});",
+                  "} else {",
+                  "    pm.expect().fail('Status inesperado: ' + pm.response.code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clave\": \"MAT01\",\n  \"nombre\": \"Matematicas\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/materias",
+              "host": ["{{base_url}}"],
+              "path": ["materias"]
+            }
+          }
+        },
+        {
+          "name": "09 - Buscar Materia ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const materias = pm.response.json();",
+                  "const mat = materias.find(m => m.clave === 'MAT01');",
+                  "pm.test('MAT01 existe', () => pm.expect(mat).to.be.ok);",
+                  "pm.collectionVariables.set('materia_id', mat.id.toString());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/materias",
+              "host": ["{{base_url}}"],
+              "path": ["materias"]
+            }
+          }
+        },
+        {
+          "name": "10 - Crear Clase",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('clase_id', pm.response.json().id.toString());",
+                  "    pm.test('Creada exitosamente', () => {});",
+                  "} else if (pm.response.code === 409) {",
+                  "    pm.test('Ya existe (OK en re-ejecucion)', () => {});",
+                  "} else {",
+                  "    pm.expect().fail('Status inesperado: ' + pm.response.code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"materiaId\": {{materia_id}},\n  \"grupo\": \"G01\",\n  \"periodo\": \"2026-1\",\n  \"profesorId\": {{profesor_id}}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/clases",
+              "host": ["{{base_url}}"],
+              "path": ["clases"]
+            }
+          }
+        },
+        {
+          "name": "11 - Buscar Clase ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const clases = pm.response.json();",
+                  "const cls = clases.find(c => c.grupo === 'G01');",
+                  "pm.test('G01 existe', () => pm.expect(cls).to.be.ok);",
+                  "pm.collectionVariables.set('clase_id', cls.id.toString());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clases",
+              "host": ["{{base_url}}"],
+              "path": ["clases"]
+            }
+          }
+        },
+        {
+          "name": "12 - Crear Horario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const jsDay = new Date().getDay();",
+                  "const dia = jsDay === 0 ? 1 : jsDay;",
+                  "pm.collectionVariables.set('horario_dia', dia.toString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.test('Horario creado', () => {});",
+                  "} else if (pm.response.code === 409) {",
+                  "    pm.test('Ya existe (OK en re-ejecucion)', () => {});",
+                  "} else {",
+                  "    pm.expect().fail('Status inesperado: ' + pm.response.code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{admin_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dia\": {{horario_dia}},\n  \"horaDeInicio\": \"06:00\",\n  \"horaDeFin\": \"23:59\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/horarios/{{clase_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["horarios", "{{clase_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profesor",
+      "item": [
+        {
+          "name": "13 - Inscribir Alumno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.test('Inscrito exitosamente', () => {});",
+                  "} else if (pm.response.code === 409) {",
+                  "    pm.test('Ya inscrito (OK en re-ejecucion)', () => {});",
+                  "} else {",
+                  "    pm.expect().fail('Status inesperado: ' + pm.response.code);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{profesor_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"matricula\": \"alumno01\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/inscripciones/{{clase_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inscripciones", "{{clase_id}}"]
+            }
+          }
+        },
+        {
+          "name": "14 - Listar Inscripciones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Es arreglo con al menos un alumno', () => {",
+                  "    pm.expect(json).to.be.an('array');",
+                  "    pm.expect(json.length).to.be.at.least(1);",
+                  "});",
+                  "const alumnoId = parseInt(pm.collectionVariables.get('alumno_id'));",
+                  "pm.test('Alumno esta inscrito', () => {",
+                  "    pm.expect(json.some(i => i.alumnoId === alumnoId)).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profesor_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/inscripciones/{{clase_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["inscripciones", "{{clase_id}}"]
+            }
+          }
+        },
+        {
+          "name": "15 - Asistencia Manual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Es arreglo', () => pm.expect(json).to.be.an('array'));",
+                  "if (json.length > 0) {",
+                  "    pm.test('Estado PRESENTE', () => pm.expect(json[0].estado).to.eql('PRESENTE'));",
+                  "    pm.test('Metodo MANUAL', () => pm.expect(json[0].metodo).to.eql('MANUAL'));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{profesor_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claseId\": {{clase_id}},\n  \"registros\": [\n    {\n      \"alumnoId\": {{alumno_id}},\n      \"estado\": \"PRESENTE\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/asistencias/manual",
+              "host": ["{{base_url}}"],
+              "path": ["asistencias", "manual"]
+            }
+          }
+        },
+        {
+          "name": "16 - Iniciar Sesion QR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Tiene qrToken', () => pm.expect(json).to.have.property('qrToken'));",
+                  "pm.test('Tiene tiempoServidor', () => pm.expect(json).to.have.property('tiempoServidor'));",
+                  "pm.collectionVariables.set('qr_token', json.qrToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{profesor_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claseId\": {{clase_id}},\n  \"metodo\": \"QR\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/asistencias/iniciar",
+              "host": ["{{base_url}}"],
+              "path": ["asistencias", "iniciar"]
+            }
+          }
+        },
+        {
+          "name": "17 - Iniciar Sesion BLE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Tiene llaveSecreta', () => pm.expect(json).to.have.property('llaveSecreta'));",
+                  "pm.test('Tiene horaFinUnix', () => pm.expect(json).to.have.property('horaFinUnix'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{profesor_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claseId\": {{clase_id}},\n  \"metodo\": \"BLE\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/asistencias/iniciar",
+              "host": ["{{base_url}}"],
+              "path": ["asistencias", "iniciar"]
+            }
+          }
+        },
+        {
+          "name": "18 - BLE Batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Devuelve objeto con mensaje y registros', () => {",
+                  "    pm.expect(json).to.be.an('object');",
+                  "    pm.expect(json).to.have.property('mensaje');",
+                  "    pm.expect(json).to.have.property('registros');",
+                  "    pm.expect(json.registros).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{profesor_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claseId\": {{clase_id}},\n  \"registros\": [\n    {\n      \"alumnoId\": {{alumno_id}},\n      \"estado\": \"PRESENTE\",\n      \"totp\": \"000000\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/asistencias/ble-batch",
+              "host": ["{{base_url}}"],
+              "path": ["asistencias", "ble-batch"]
+            }
+          }
+        },
+        {
+          "name": "19 - Listar Asistencias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Es arreglo con registros', () => {",
+                  "    pm.expect(json).to.be.an('array');",
+                  "    pm.expect(json.length).to.be.at.least(1);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profesor_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/asistencias?claseId={{clase_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["asistencias"],
+              "query": [{ "key": "claseId", "value": "{{clase_id}}" }]
+            }
+          }
+        },
+        {
+          "name": "19b - Asistencias Registradas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Es arreglo', () => {",
+                  "    pm.expect(json).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profesor_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/asistencias/{{clase_id}}/registradas",
+              "host": ["{{base_url}}"],
+              "path": ["asistencias", "{{clase_id}}", "registradas"]
+            }
+          }
+        },
+        {
+          "name": "19c - Obtener Clase Detalle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Tiene materia y configuracion', () => {",
+                  "    pm.expect(json).to.have.property('materia');",
+                  "    pm.expect(json).to.have.property('configuracion');",
+                  "});",
+                  "pm.test('No tiene llaveSecreta', () => {",
+                  "    if (json.configuracion) {",
+                  "        pm.expect(json.configuracion).to.not.have.property('llaveSecreta');",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{profesor_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/clases/{{clase_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["clases", "{{clase_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alumno",
+      "item": [
+        {
+          "name": "20 - Asistencia QR",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('fechaDispositivo', new Date().toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 o 201', () => {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Tiene asistencia y esDuplicado', () => {",
+                  "    pm.expect(json).to.have.property('asistencia');",
+                  "    pm.expect(json).to.have.property('esDuplicado');",
+                  "});",
+                  "if (json.asistencia) {",
+                  "    pm.test('Estado PRESENTE', () => pm.expect(json.asistencia.estado).to.eql('PRESENTE'));",
+                  "    if (json.esDuplicado) {",
+                  "        pm.test('Duplicado (registro previo)', () => pm.expect(json.esDuplicado).to.be.true);",
+                  "    } else {",
+                  "        pm.test('Metodo QR en nuevo registro', () => pm.expect(json.asistencia.metodo).to.eql('QR'));",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{alumno_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claseId\": {{clase_id}},\n  \"metodo\": \"QR\",\n  \"fechaDispositivo\": \"{{fechaDispositivo}}\",\n  \"qrToken\": \"{{qr_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/asistencias",
+              "host": ["{{base_url}}"],
+              "path": ["asistencias"]
+            }
+          }
+        },
+        {
+          "name": "21 - Mis Clases Hoy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Tiene tiempoServidor', () => pm.expect(json).to.have.property('tiempoServidor'));",
+                  "pm.test('clases es arreglo', () => {",
+                  "    pm.expect(json).to.have.property('clases');",
+                  "    pm.expect(json.clases).to.be.an('array');",
+                  "});",
+                  "if (json.clases && json.clases.length > 0) {",
+                  "    pm.test('Clase tiene enHorario', () => {",
+                  "        pm.expect(json.clases[0]).to.have.property('enHorario');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{alumno_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/inscripciones/mis-clases/hoy",
+              "host": ["{{base_url}}"],
+              "path": ["inscripciones", "mis-clases", "hoy"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validacion",
+      "item": [
+        {
+          "name": "22 - Perfil Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Rol ADMINISTRADOR', () => pm.expect(pm.response.json().rol).to.eql('ADMINISTRADOR'));",
+                  "pm.test('Matricula admin', () => pm.expect(pm.response.json().matricula).to.eql('admin'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/auth/perfil",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "perfil"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
